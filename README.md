@@ -1,4 +1,4 @@
-﻿# Jupyter-PowerShellSDK
+﻿# Jupyter-PowerShell
 
 Jupyter kernel implementation for Windows PowerShell SDK and Windows PowerShell 5.
 
