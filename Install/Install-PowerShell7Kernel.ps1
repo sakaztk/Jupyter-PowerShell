@@ -57,6 +57,14 @@ begin {
 		}
 	}
 
+	function Test-WingetAvailable {
+		try {
+			$null = & winget --version 2>$null
+			return $true
+		}
+		catch { return $false }
+	}
+
 	function Test-DotNet11Installed {
 		try {
 			$runtimes = & dotnet --list-runtimes 2>$null
@@ -69,7 +77,7 @@ begin {
 	}
 
 	function Install-DotNet11RuntimeByWinget {
-		$package = 'Microsoft.DotNet.Runtime.11.0'
+		$package = 'Microsoft.DotNet.Runtime.11'
 		$result  = winget list $package 2>$null
 		if ($result -match [regex]::Escape($package)) {
 			Write-Host "Upgrading $package ..."
@@ -131,14 +139,14 @@ process {
 	}
 	else {
 		try{
-			$userPackagePath = $(python -c 'import site; print(site.getusersitepackages())')
+			$userPackagePath = & $PythonPath -c 'import site; print(site.getusersitepackages())'
 		}
 		catch {
 			throw 'Could not determine user package path. Please specify -PackagePath.'
 		}
 	}
 	if (-not (Test-Path $userPackagePath)) {
-		throw "User package path not found at $userPackagePath"
+		New-Item -ItemType Directory -Path $userPackagePath -Force | Out-Null
 	}
 	Write-Host "PackagePath(User) = $userPackagePath"
 
@@ -148,14 +156,14 @@ process {
 	}
 	else {
 		try {
-			$userKernelPath = Join-Path (python -m jupyter --data-dir) 'kernels'
+			$userKernelPath = Join-Path (& $PythonPath -m jupyter --data-dir) 'kernels'
 		}
 		catch {
 			throw 'Could not determine user kernel path. Please specify -KernelPath.'
 		}
 	}
 	if (-not (Test-Path $userKernelPath)) {
-		throw "User kernel path not found at $userKernelPath"
+		New-Item -ItemType Directory -Path $userKernelPath -Force | Out-Null
 	}
 	Write-Host "KernelPath(User) = $userKernelPath"
 
@@ -165,7 +173,7 @@ process {
 		}
 	else {
 		try {
-			$systemPackagePath = $(python -c 'import site; print(site.getsitepackages()[0])')
+			$systemPackagePath = & $PythonPath -c 'import site; print(site.getsitepackages()[0])'
 		}
 		catch {
 			throw "Could not determine system package path. Please specify -PackagePath or run as administrator."
@@ -182,7 +190,7 @@ process {
 	}
 	else {
 		try {
-			$systemKernelPath = Join-Path (python -c "import jupyter_core.paths as p; print(p.SYSTEM_JUPYTER_PATH[0])") 'kernels'
+			$systemKernelPath = Join-Path (& $PythonPath -c 'import jupyter_core.paths as p; print(p.SYSTEM_JUPYTER_PATH[0])') 'kernels'
 		}
 		catch {
 			throw "Could not determine system kernel path. Please specify -KernelPath or run as administrator."
